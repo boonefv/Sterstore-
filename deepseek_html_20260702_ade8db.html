@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>sterpay · mini app</title>
+  <!-- Font & Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    /* ----- CSS Variables (light/dark/telegram) ----- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    :root {
+      --bg: #ffffff;
+      --surface: #f5f5f5;
+      --card: #ffffff;
+      --text: #111111;
+      --text-secondary: #555555;
+      --border: #e0e0e0;
+      --primary: #0088cc;
+      --primary-light: #e6f3ff;
+      --shadow: 0 4px 12px rgba(0,0,0,0.05);
+      --radius: 20px;
+      --radius-sm: 12px;
+      --transition: 0.2s ease;
+    }
+
+    body.dark {
+      --bg: #1c1c1e;
+      --surface: #2c2c2e;
+      --card: #2c2c2e;
+      --text: #f5f5f7;
+      --text-secondary: #a0a0a5;
+      --border: #3a3a3c;
+      --primary: #3399ff;
+      --primary-light: #1e2a3a;
+      --shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    /* Telegram theme (will be set via JS) */
+    body.telegram {
+      --bg: var(--tg-theme-bg-color, #ffffff);
+      --surface: var(--tg-theme-secondary-bg-color, #f5f5f5);
+      --card: var(--tg-theme-bg-color, #ffffff);
+      --text: var(--tg-theme-text-color, #111111);
+      --text-secondary: var(--tg-theme-hint-color, #555555);
+      --border: var(--tg-theme-section-border-color, #e0e0e0);
+      --primary: var(--tg-theme-button-color, #0088cc);
+      --primary-light: var(--tg-theme-accent-text-color, #e6f3ff);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.2s, color 0.2s;
+      min-height: 100vh;
+      padding: 0 0 80px 0;
+    }
+
+    /* ----- Layout & components ----- */
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px 16px 80px 16px;
+    }
+
+    /* card */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      transition: background 0.2s, border 0.2s;
+    }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 20px;
+      border-radius: 40px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 500;
+      font-size: 15px;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      width: 100%;
+      text-align: center;
+    }
+    .btn:active { transform: scale(0.97); opacity: 0.85; }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--primary);
+      color: var(--primary);
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-success { background: #2b9c5c; }
+    .btn-danger { background: #dc3545; }
+    .btn-sm {
+      padding: 6px 16px;
+      width: auto;
+      font-size: 13px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .row .btn { flex: 1; min-width: 100px; }
+
+    /* input */
+    .input-group {
+      margin-bottom: 14px;
+    }
+    .input-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 4px;
+      color: var(--text-secondary);
+    }
+    .input-group input, .input-group select {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      transition: border 0.2s;
+    }
+    .input-group input:focus, .input-group select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* badge & status */
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 40px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--surface);
+      color: var(--text-secondary);
+    }
+    .badge-success { background: #d4edda; color: #155724; }
+    .badge-warning { background: #fff3cd; color: #856404; }
+    .badge-danger { background: #f8d7da; color: #721c24; }
+    .badge-premium { background: #ffd700; color: #8b6914; }
+
+    /* list */
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .list-item:last-child { border-bottom: none; }
+    .list-item .plan-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .list-item .plan-info .plan-name {
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .list-item .plan-info .plan-price {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* tabs / nav */
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0 12px 0;
+      backdrop-filter: blur(10px);
+      max-width: 480px;
+      margin: 0 auto;
+      z-index: 100;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: 0.15s;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: transparent;
+      border: none;
+    }
+    .nav-item i { font-size: 22px; margin-bottom: 2px; }
+    .nav-item.active { color: var(--primary); font-weight: 600; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* skeleton */
+    .skeleton {
+      background: linear-gradient(90deg, var(--border) 25%, var(--surface) 50%, var(--border) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 8px;
+    }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+    /* toast */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      max-width: 400px;
+      width: 90%;
+    }
+    .toast {
+      background: var(--card);
+      color: var(--text);
+      padding: 14px 20px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+      border-left: 6px solid var(--primary);
+      margin-bottom: 8px;
+      animation: slideDown 0.3s ease;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--border);
+    }
+    .toast.success { border-left-color: #2b9c5c; }
+    .toast.error { border-left-color: #dc3545; }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* helpers */
+    .text-center { text-align: center; }
+    .mt-2 { margin-top: 12px; }
+    .mb-2 { margin-bottom: 12px; }
+    .flex { display: flex; align-items: center; gap: 8px; }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; }
+    .gap-1 { gap: 6px; }
+    .w-full { width: 100%; }
+
+    /* wallet connect button */
+    .wallet-btn {
+      background: #1a1a2e;
+      color: #fff;
+      border-radius: 40px;
+      padding: 8px 16px;
+      font-size: 14px;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* premium plan card */
+    .premium-plan-card {
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-bottom: 12px;
+      border: 2px solid transparent;
+      transition: border-color 0.2s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .premium-plan-card:hover {
+      border-color: var(--primary);
+    }
+    .premium-plan-card .plan-details {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .premium-plan-card .plan-details .plan-name {
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .premium-plan-card .plan-details .plan-price {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .premium-plan-card .plan-details .plan-savings {
+      font-size: 12px;
+      color: #2b9c5c;
+      font-weight: 600;
+    }
+    .premium-plan-card .buy-btn {
+      padding: 8px 20px;
+      border-radius: 40px;
+      border: none;
+      background: var(--primary);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s;
+      white-space: nowrap;
+    }
+    .premium-plan-card .buy-btn:active {
+      transform: scale(0.95);
+    }
+    .premium-plan-card .buy-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* responsive */
+    @media (max-width: 480px) {
+      .container { padding: 12px 12px 80px 12px; }
+      .card { padding: 16px; }
+      .premium-plan-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+      .premium-plan-card .buy-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+
+  <div class="container" id="app">
+    <!-- Pages -->
+    <div id="page-dashboard" class="page active">
+      <div class="card">
+        <div class="flex-between">
+          <span style="font-size:20px;font-weight:700;">⭐ sterpay</span>
+          <button class="btn btn-secondary" style="width:auto;padding:6px 14px;" id="themeToggle"><i class="fas fa-moon"></i></button>
+        </div>
+        <div class="mt-2 flex" style="gap:12px; flex-wrap:wrap;">
+          <div class="card" style="flex:1;min-width:100px;padding:12px;margin:0;">
+            <div style="font-size:12px;color:var(--text-secondary);">Balance</div>
+            <div style="font-size:22px;font-weight:700;" id="dashBalance">0.00 TON</div>
+          </div>
+          <div class="card" style="flex:1;min-width:100px;padding:12px;margin:0;">
+            <div style="font-size:12px;color:var(--text-secondary);">Stars</div>
+            <div style="font-size:22px;font-weight:700;" id="dashStars">0</div>
+          </div>
+        </div>
+        <button class="btn btn-success mt-2" id="connectWalletBtn"><i class="fas fa-wallet"></i> Connect TON Wallet</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Quick Actions</div>
+        <div class="row">
+          <button class="btn btn-secondary" data-nav="premium"><i class="fas fa-crown"></i> Premium</button>
+          <button class="btn btn-secondary" data-nav="buystars"><i class="fas fa-star"></i> Buy Stars</button>
+          <button class="btn btn-secondary" data-nav="sellstars"><i class="fas fa-coins"></i> Sell Stars</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Referral Program</div>
+        <div class="flex-between" style="margin-bottom:8px;">
+          <span style="font-size:13px;color:var(--text-secondary);">Your link</span>
+          <span style="font-size:13px;color:var(--text-secondary);" id="refLink">loading...</span>
+        </div>
+        <button class="btn btn-outline mt-2" id="copyRefLink"><i class="fas fa-copy"></i> Copy referral link</button>
+      </div>
+    </div>
+
+    <!-- Premium page -->
+    <div id="page-premium" class="page">
+      <div class="card">
+        <div class="card-title">
+          <span>✨ Premium Plans</span>
+          <button class="btn btn-secondary btn-sm" data-nav="dashboard"><i class="fas fa-arrow-left"></i> Back</button>
+        </div>
+        <div id="premiumPlansContainer">
+          <!-- Premium plans will be rendered here -->
+        </div>
+        <div class="mt-2" style="padding:12px;background:var(--primary-light);border-radius:var(--radius-sm);">
+          <p style="font-size:13px;color:var(--text-secondary);">
+            <i class="fas fa-info-circle"></i> All plans include Telegram Premium features. Payment is processed via TON wallet.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buy Stars -->
+    <div id="page-buystars" class="page">
+      <div class="card">
+        <div class="card-title">
+          <span>⭐ Buy Stars</span>
+          <button class="btn btn-secondary btn-sm" data-nav="dashboard"><i class="fas fa-arrow-left"></i> Back</button>
+        </div>
+        <div class="input-group">
+          <label>Quantity</label>
+          <input type="number" id="buyStarsQty" value="100" min="10" step="10">
+        </div>
+        <div class="flex-between"><span>Price per star</span> <span id="buyStarsPrice">0.02 TON</span></div>
+        <div class="flex-between mt-2"><span>Total</span> <span id="buyStarsTotal" style="font-weight:700;font-size:18px;">2.00 TON</span></div>
+        <button class="btn btn-success mt-2" id="buyStarsConfirm"><i class="fas fa-shopping-cart"></i> Confirm Purchase</button>
+      </div>
+    </div>
+
+    <!-- Sell Stars -->
+    <div id="page-sellstars" class="page">
+      <div class="card">
+        <div class="card-title">
+          <span>💰 Sell Stars</span>
+          <button class="btn btn-secondary btn-sm" data-nav="dashboard"><i class="fas fa-arrow-left"></i> Back</button>
+        </div>
+        <div class="input-group">
+          <label>Quantity</label>
+          <input type="number" id="sellStarsQty" value="50" min="10" step="10">
+        </div>
+        <div class="flex-between"><span>Rate</span> <span id="sellStarsRate">0.018 TON</span></div>
+        <div class="flex-between mt-2"><span>You will receive</span> <span id="sellStarsTotal" style="font-weight:700;font-size:18px;">0.90 TON</span></div>
+        <button class="btn btn-danger mt-2" id="sellStarsConfirm"><i class="fas fa-arrow-up"></i> Sell Stars</button>
+      </div>
+    </div>
+
+    <!-- Wallet page -->
+    <div id="page-wallet" class="page">
+      <div class="card">
+        <div class="card-title">
+          <span>💳 TON Wallet</span>
+          <button class="btn btn-secondary btn-sm" data-nav="dashboard"><i class="fas fa-arrow-left"></i> Back</button>
+        </div>
+        <div id="walletInfo" style="padding:10px 0;">
+          <p style="color:var(--text-secondary);">No wallet connected</p>
+        </div>
+        <button class="btn btn-outline mt-2" id="walletDisconnect">Disconnect Wallet</button>
+        <button class="btn btn-secondary mt-2" id="refreshWalletBtn"><i class="fas fa-sync"></i> Refresh Balance</button>
+      </div>
+    </div>
+
+    <!-- Order history -->
+    <div id="page-orders" class="page">
+      <div class="card">
+        <div class="card-title">
+          <span>📋 Order History</span>
+          <button class="btn btn-secondary btn-sm" data-nav="dashboard"><i class="fas fa-arrow-left"></i> Back</button>
+        </div>
+        <div id="orderList">
+          <div class="skeleton" style="height:60px;margin:8px 0;"></div>
+          <div class="skeleton" style="height:60px;margin:8px 0;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Referral -->
+    <div id="page-referral" class="page">
+      <div class="card">
+        <div class="card-title">
+          <span>👥 Referral</span>
+          <button class="btn btn-secondary btn-sm" data-nav="dashboard"><i class="fas fa-arrow-left"></i> Back</button>
+        </div>
+        <div class="flex-between" style="margin-bottom:12px;">
+          <span style="color:var(--text-secondary);">Your link</span>
+          <span id="refLinkPage" style="font-size:13px;">loading...</span>
+        </div>
+        <div class="flex-between" style="margin-bottom:8px;">
+          <span style="color:var(--text-secondary);">Total referrals</span>
+          <span id="refCount" style="font-weight:600;">0</span>
+        </div>
+        <div class="flex-between" style="margin-bottom:8px;">
+          <span style="color:var(--text-secondary);">Bonus earned</span>
+          <span id="refBonus" style="font-weight:600;color:#2b9c5c;">0 TON</span>
+        </div>
+        <button class="btn btn-outline mt-2" id="copyRefLinkPage"><i class="fas fa-copy"></i> Copy Link</button>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div id="page-settings" class="page">
+      <div class="card">
+        <div class="card-title">
+          <span>⚙️ Settings</span>
+          <button class="btn btn-secondary btn-sm" data-nav="dashboard"><i class="fas fa-arrow-left"></i> Back</button>
+        </div>
+        <div class="list-item">
+          <span>Dark Mode</span>
+          <button class="btn btn-secondary btn-sm" id="darkToggle">Toggle</button>
+        </div>
+        <div class="list-item">
+          <span>Telegram Theme</span>
+          <button class="btn btn-secondary btn-sm" id="telegramThemeToggle">Apply</button>
+        </div>
+        <div class="list-item">
+          <span>Language</span>
+          <select style="padding:6px 12px;border-radius:20px;border:1px solid var(--border);background:var(--bg);color:var(--text);" id="langSelect">
+            <option value="en">English</option>
+            <option value="ru">Русский</option>
+            <option value="es">Español</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Support -->
+    <div id="page-support" class="page">
+      <div class="card">
+        <div class="card-title">
+          <span>🆘 Support</span>
+          <button class="btn btn-secondary btn-sm" data-nav="dashboard"><i class="fas fa-arrow-left"></i> Back</button>
+        </div>
+        <p style="color:var(--text-secondary);margin-bottom:16px;">Need help? Contact our support team or create a ticket.</p>
+        <button class="btn btn-outline" id="supportTicket"><i class="fas fa-ticket-alt"></i> Create Support Ticket</button>
+        <button class="btn btn-secondary mt-2" id="supportChatBtn"><i class="fas fa-comment"></i> Live Chat</button>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="nav-bar">
+      <button class="nav-item active" data-nav="dashboard"><i class="fas fa-home"></i><span>Home</span></button>
+      <button class="nav-item" data-nav="premium"><i class="fas fa-crown"></i><span>Premium</span></button>
+      <button class="nav-item" data-nav="wallet"><i class="fas fa-wallet"></i><span>Wallet</span></button>
+      <button class="nav-item" data-nav="orders"><i class="fas fa-list"></i><span>Orders</span></button>
+      <button class="nav-item" data-nav="settings"><i class="fas fa-cog"></i><span>Settings</span></button>
+    </nav>
+  </div>
+
+  <script>
+    // ========== Vanilla JS Mini App ==========
+    (function(){
+      // --- state ---
+      const state = {
+        user: { 
+          id: 'demo_user', 
+          balance: 12.5, 
+          stars: 340, 
+          wallet: null,
+          premium: false,
+          premiumExpiry: null
+        },
+        orders: [
+          { id: 'ORD-1001', type: 'premium', plan: '6 Months', status: 'approved', amount: '45 TON', date: '2026-06-15' },
+          { id: 'ORD-1002', type: 'stars', qty: 200, status: 'pending', amount: '4 TON', date: '2026-06-28' }
+        ],
+        referral: { link: 'https://t.me/sterpay_bot?start=ref_demo', count: 3, bonus: 1.2 }
+      };
+
+      // Premium plans data
+      const premiumPlans = [
+        { 
+          id: 'prem_3m', 
+          label: '3 Months', 
+          price: 25, 
+          savings: 'Save 10%',
+          features: ['All premium features', '3 months access']
+        },
+        { 
+          id: 'prem_6m', 
+          label: '6 Months', 
+          price: 45, 
+          savings: 'Save 20%',
+          features: ['All premium features', '6 months access', 'Priority support']
+        },
+        { 
+          id: 'prem_12m', 
+          label: '12 Months', 
+          price: 80, 
+          savings: 'Save 30%',
+          features: ['All premium features', '12 months access', 'Priority support', 'Exclusive perks']
+        }
+      ];
+
+      // --- DOM refs ---
+      const pages = document.querySelectorAll('.page');
+      const navBtns = document.querySelectorAll('.nav-item');
+      const toastContainer = document.getElementById('toast-container');
+
+      // --- navigation ---
+      function navigate(pageId) {
+        pages.forEach(p => p.classList.remove('active'));
+        const target = document.getElementById('page-'+pageId);
+        if(target) target.classList.add('active');
+        navBtns.forEach(b => b.classList.remove('active'));
+        navBtns.forEach(b => { 
+          if(b.dataset.nav === pageId) b.classList.add('active'); 
+        });
+      }
+
+      navBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const page = btn.dataset.nav;
+          navigate(page);
+        });
+      });
+      document.querySelectorAll('[data-nav]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          const page = el.dataset.nav;
+          if(page) navigate(page);
+        });
+      });
+
+      // --- toast ---
+      function showToast(message, type='info') {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        const icon = type === 'success' ? 'fa-check-circle' : 
+                     type === 'error' ? 'fa-exclamation-circle' : 
+                     'fa-info-circle';
+        toast.innerHTML = `<i class="fas ${icon}"></i> ${message}`;
+        toastContainer.appendChild(toast);
+        setTimeout(() => { 
+          if(toast.parentNode) toast.remove(); 
+        }, 3500);
+      }
+
+      // --- theme ---
+      const body = document.body;
+      function setTheme(theme) {
+        body.classList.remove('dark', 'telegram');
+        if(theme === 'dark') body.classList.add('dark');
+        else if(theme === 'telegram') body.classList.add('telegram');
+        localStorage.setItem('sterpay-theme', theme);
+      }
+      const themeToggle = document.getElementById('themeToggle');
+      themeToggle.addEventListener('click', () => {
+        if(body.classList.contains('dark')) setTheme('light');
+        else setTheme('dark');
+        showToast('Theme updated', 'success');
+      });
+      document.getElementById('darkToggle')?.addEventListener('click', () => {
+        if(body.classList.contains('dark')) setTheme('light');
+        else setTheme('dark');
+        showToast('Theme updated', 'success');
+      });
+      document.getElementById('telegramThemeToggle')?.addEventListener('click', () => {
+        setTheme('telegram');
+        showToast('Telegram theme applied', 'success');
+      });
+
+      // restore theme
+      const savedTheme = localStorage.getItem('sterpay-theme') || 'light';
+      setTheme(savedTheme);
+
+      // --- Render Premium Plans ---
+      function renderPremiumPlans() {
+        const container = document.getElementById('premiumPlansContainer');
+        if (!container) return;
+
+        container.innerHTML = premiumPlans.map(plan => `
+          <div class="premium-plan-card">
+            <div class="plan-details">
+              <div class="plan-name">${plan.label}</div>
+              <div class="plan-price">${plan.price} TON</div>
+              <div class="plan-savings">${plan.savings}</div>
+            </div>
+            <button class="buy-btn" data-plan-id="${plan.id}" data-price="${plan.price}" data-label="${plan.label}">
+              <i class="fas fa-crown"></i> Buy Now
+            </button>
+          </div>
+        `).join('');
+
+        // Add event listeners to buy buttons
+        container.querySelectorAll('.buy-btn').forEach(btn => {
+          btn.addEventListener('click', function() {
+            const price = parseFloat(this.dataset.price);
+            const label = this.dataset.label;
+            handlePremiumPurchase(price, label);
+          });
+        });
+      }
+
+      // --- Handle Premium Purchase ---
+      function handlePremiumPurchase(price, label) {
+        if (state.user.balance < price) {
+          showToast(`Insufficient balance. Need ${price} TON`, 'error');
+          return;
+        }
+        
+        // Confirm purchase
+        if (confirm(`Purchase ${label} Premium for ${price} TON?`)) {
+          state.user.balance -= price;
+          state.user.premium = true;
+          state.user.premiumExpiry = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000); // 3 months
+          
+          state.orders.unshift({ 
+            id: 'ORD-' + Date.now(), 
+            type: 'premium', 
+            plan: label, 
+            status: 'approved', 
+            amount: price + ' TON',
+            date: new Date().toISOString().split('T')[0]
+          });
+          
+          updateUI();
+          showToast(`🎉 ${label} Premium activated!`, 'success');
+          navigate('orders');
+        }
+      }
+
+      // --- wallet connect mock (TON Connect) ---
+      let walletConnected = false;
+      document.getElementById('connectWalletBtn')?.addEventListener('click', () => {
+        // mock connect
+        state.user.wallet = 'UQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABC';
+        state.user.balance = 12.5;
+        walletConnected = true;
+        updateUI();
+        showToast('✅ Wallet connected successfully', 'success');
+        navigate('wallet');
+      });
+      
+      document.getElementById('walletDisconnect')?.addEventListener('click', () => {
+        state.user.wallet = null;
+        walletConnected = false;
+        updateUI();
+        showToast('Wallet disconnected', 'info');
+        navigate('dashboard');
+      });
+
+      document.getElementById('refreshWalletBtn')?.addEventListener('click', () => {
+        if (state.user.wallet) {
+          showToast('Balance updated: ' + state.user.balance.toFixed(2) + ' TON', 'success');
+        } else {
+          showToast('No wallet connected', 'error');
+        }
+      });
+
+      // --- buy stars ---
+      const buyQty = document.getElementById('buyStarsQty');
+      const buyPriceSpan = document.getElementById('buyStarsPrice');
+      const buyTotalSpan = document.getElementById('buyStarsTotal');
+      const starPrice = 0.02;
+      
+      function updateBuyStars() {
+        let qty = parseInt(buyQty.value) || 0;
+        if(qty < 10) qty = 10;
+        buyQty.value = qty;
+        const total = qty * starPrice;
+        buyTotalSpan.textContent = total.toFixed(2) + ' TON';
+      }
+      buyQty.addEventListener('input', updateBuyStars);
+      updateBuyStars();
+      
+      document.getElementById('buyStarsConfirm')?.addEventListener('click', () => {
+        const qty = parseInt(buyQty.value) || 0;
+        if(qty < 10) { showToast('Minimum 10 stars', 'error'); return; }
+        const totalCost = qty * starPrice;
+        if (state.user.balance < totalCost) {
+          showToast(`Insufficient balance. Need ${totalCost.toFixed(2)} TON`, 'error');
+          return;
+        }
+        
+        state.user.stars += qty;
+        state.user.balance -= totalCost;
+        state.orders.unshift({ 
+          id: 'ORD-'+Date.now(), 
+          type: 'stars', 
+          qty: qty, 
+          status: 'approved', 
+          amount: totalCost.toFixed(2) + ' TON',
+          date: new Date().toISOString().split('T')[0]
+        });
+        updateUI();
+        showToast(`✅ Purchased ${qty} stars`, 'success');
+        navigate('orders');
+      });
+
+      // --- sell stars ---
+      const sellQty = document.getElementById('sellStarsQty');
+      const sellRateSpan = document.getElementById('sellStarsRate');
+      const sellTotalSpan = document.getElementById('sellStarsTotal');
+      const sellRate = 0.018;
+      
+      function updateSellStars() {
+        let qty = parseInt(sellQty.value) || 0;
+        if(qty < 10) qty = 10;
+        sellQty.value = qty;
+        const total = qty * sellRate;
+        sellTotalSpan.textContent = total.toFixed(2) + ' TON';
+      }
+      sellQty.addEventListener('input', updateSellStars);
+      updateSellStars();
+      
+      document.getElementById('sellStarsConfirm')?.addEventListener('click', () => {
+        const qty = parseInt(sellQty.value) || 0;
+        if(qty < 10) { showToast('Minimum 10 stars', 'error'); return; }
+        if(state.user.stars < qty) { showToast('Not enough stars', 'error'); return; }
+        
+        const totalPayout = qty * sellRate;
+        state.user.stars -= qty;
+        state.user.balance += totalPayout;
+        state.orders.unshift({ 
+          id: 'ORD-'+Date.now(), 
+          type: 'sell_stars', 
+          qty: qty, 
+          status: 'pending', 
+          amount: totalPayout.toFixed(2) + ' TON',
+          date: new Date().toISOString().split('T')[0]
+        });
+        updateUI();
+        showToast(`💰 Sold ${qty} stars for ${totalPayout.toFixed(2)} TON`, 'success');
+        navigate('orders');
+      });
+
+      // --- referral ---
+      document.getElementById('refLink').textContent = state.referral.link;
+      document.getElementById('refLinkPage').textContent = state.referral.link;
+      document.getElementById('refCount').textContent = state.referral.count;
+      document.getElementById('refBonus').textContent = state.referral.bonus + ' TON';
+      
+      document.getElementById('copyRefLink')?.addEventListener('click', () => {
+        navigator.clipboard?.writeText(state.referral.link).then(() => {
+          showToast('Referral link copied!', 'success');
+        }).catch(() => showToast('Copy failed', 'error'));
+      });
+      
+      document.getElementById('copyRefLinkPage')?.addEventListener('click', () => {
+        navigator.clipboard?.writeText(state.referral.link).then(() => {
+          showToast('Referral link copied!', 'success');
+        }).catch(() => showToast('Copy failed', 'error'));
+      });
+
+      // --- orders ---
+      function renderOrders() {
+        const container = document.getElementById('orderList');
+        if(!state.orders.length) { 
+          container.innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:20px 0;">No orders yet</p>'; 
+          return; 
+        }
+        container.innerHTML = state.orders.map(o => `
+          <div class="list-item">
+            <div>
+              <div><strong>${o.id}</strong></div>
+              <div style="font-size:12px;color:var(--text-secondary);">
+                ${o.type === 'premium' ? '🏆 ' + o.plan : 
+                  o.type === 'stars' ? '⭐ ' + o.qty + ' stars' : 
+                  '💰 Sell ' + o.qty + ' stars'}
+                <span style="margin-left:8px;">${o.date || ''}</span>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div><span class="badge ${o.status==='approved'?'badge-success':o.status==='pending'?'badge-warning':'badge-danger'}">${o.status}</span></div>
+              <div style="font-weight:600;font-size:14px;">${o.amount}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+      renderOrders();
+
+      // --- support ticket ---
+      document.getElementById('supportTicket')?.addEventListener('click', () => {
+        const ticketId = 'TICKET-' + Math.floor(1000 + Math.random() * 9000);
+        showToast(`🎫 Ticket ${ticketId} created. We\'ll respond shortly.`, 'success');
+      });
+      
+      document.getElementById('supportChatBtn')?.addEventListener('click', () => {
+        showToast('💬 Live chat support coming soon!', 'info');
+      });
+
+      // --- update UI ---
+      function updateUI() {
+        document.getElementById('dashBalance').textContent = state.user.balance.toFixed(2) + ' TON';
+        document.getElementById('dashStars').textContent = state.user.stars;
+        
+        // update wallet page
+        const walletInfo = document.getElementById('walletInfo');
+        if(state.user.wallet) {
+          walletInfo.innerHTML = `
+            <div style="background:var(--surface);padding:12px;border-radius:var(--radius-sm);">
+              <p style="font-size:14px;color:var(--text-secondary);">Connected Wallet</p>
+              <p style="font-weight:600;font-size:16px;word-break:break-all;">${state.user.wallet}</p>
+              <hr style="border-color:var(--border);margin:10px 0;">
+              <div class="flex-between">
+                <span style="color:var(--text-secondary);">Balance</span>
+                <span style="font-weight:700;font-size:18px;">${state.user.balance.toFixed(2)} TON</span>
+              </div>
+              ${state.user.premium ? `<div class="flex-between mt-2"><span style="color:var(--text-secondary);">Premium</span><span class="badge badge-success">Active</span></div>` : ''}
+            </div>
+          `;
+        } else {
+          walletInfo.innerHTML = '<p style="color:var(--text-secondary);padding:10px 0;">No wallet connected</p>';
+        }
+        
+        renderOrders();
+        // update referral
+        document.getElementById('refLink').textContent = state.referral.link;
+        document.getElementById('refLinkPage').textContent = state.referral.link;
+        document.getElementById('refCount').textContent = state.referral.count;
+        document.getElementById('refBonus').textContent = state.referral.bonus + ' TON';
+      }
+      updateUI();
+
+      // --- language mock ---
+      document.getElementById('langSelect')?.addEventListener('change', function() {
+        showToast('Language set to ' + this.options[this.selectedIndex].text, 'info');
+      });
+
+      // --- render premium plans on page load ---
+      renderPremiumPlans();
+
+      // --- initial load ---
+      setTimeout(() => {
+        showToast('👋 Welcome to sterpay!', 'info');
+      }, 500);
+
+    })();
+  </script>
+</body>
+</html>
